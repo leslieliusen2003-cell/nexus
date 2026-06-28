@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World Cup – Top 32 Elimination Bracket</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0d1b2a;
+      color: #e0e6f0;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.8rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #ffd700;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #8a9bb0;
+      font-size: 0.85rem;
+      margin-bottom: 32px;
+      letter-spacing: 1px;
+    }
+
+    /* ── Bracket layout ── */
+    .bracket {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      overflow-x: auto;
+      padding-bottom: 12px;
+    }
+
+    /* Each round column */
+    .round {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      align-items: center;
+    }
+
+    .round-label {
+      text-align: center;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #4a90d9;
+      padding: 4px 0 8px;
+      white-space: nowrap;
+    }
+
+    .matches {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    /* Individual match cell */
+    .match-wrap {
+      display: flex;
+      align-items: center;
+    }
+
+    .match {
+      display: flex;
+      flex-direction: column;
+      width: 128px;
+      border: 1px solid #2a3f5f;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #112240;
+      box-shadow: 0 2px 8px rgba(0,0,0,.4);
+    }
+
+    .team {
+      padding: 5px 8px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border-bottom: 1px solid #1e3458;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 0.15s;
+      user-select: none;
+    }
+
+    .team:last-child { border-bottom: none; }
+    .team:hover { background: #1a3a6a; }
+    .team.winner { background: #1a4a2a; color: #5dd67a; }
+    .team.loser  { color: #4a5f7a; }
+
+    .flag { font-size: 1rem; line-height: 1; }
+
+    /* Connector lines */
+    .connector {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      width: 20px;
+      position: relative;
+      align-self: stretch;
+    }
+
+    /* Champion cup */
+    .champion-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 24px;
+    }
+
+    .champion-trophy {
+      font-size: 2.8rem;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .champion-box {
+      width: 140px;
+      background: linear-gradient(135deg, #7c5c00, #ffd700, #7c5c00);
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: center;
+      box-shadow: 0 0 20px rgba(255,215,0,.35);
+    }
+
+    .champion-label {
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #4a3000;
+      margin-bottom: 4px;
+    }
+
+    .champion-name {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #1a0d00;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Right-side mirror */
+    .bracket-right .match { width: 128px; }
+
+    /* Responsive */
+    @media (max-width: 1200px) {
+      .match { width: 110px; }
+      .team { font-size: 0.65rem; }
+    }
+  </style>
+</head>
+<body>
+
+<h1>⚽ FIFA World Cup</h1>
+<p class="subtitle">32-Team Single Elimination Bracket — Click a team to advance it</p>
+
+<div class="bracket" id="bracket"></div>
+
+<script>
+// ── Initial 32 teams (Round of 32, 16 matches) ──────────────────────────────
+// Edit team names and flags here.
+const INITIAL_MATCHES = [
+  // LEFT SIDE – upper half feeds into Left Semi / Final
+  { t1: { name: 'Brazil',      flag: '🇧🇷' }, t2: { name: 'Serbia',      flag: '🇷🇸' } },
+  { t1: { name: 'Switzerland', flag: '🇨🇭' }, t2: { name: 'Cameroon',    flag: '🇨🇲' } },
+  { t1: { name: 'Portugal',    flag: '🇵🇹' }, t2: { name: 'Uruguay',     flag: '🇺🇾' } },
+  { t1: { name: 'South Korea', flag: '🇰🇷' }, t2: { name: 'Ghana',       flag: '🇬🇭' } },
+
+  { t1: { name: 'France',      flag: '🇫🇷' }, t2: { name: 'Poland',      flag: '🇵🇱' } },
+  { t1: { name: 'England',     flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿' }, t2: { name: 'Senegal',     flag: '🇸🇳' } },
+  { t1: { name: 'Netherlands', flag: '🇳🇱' }, t2: { name: 'USA',         flag: '🇺🇸' } },
+  { t1: { name: 'Argentina',   flag: '🇦🇷' }, t2: { name: 'Australia',   flag: '🇦🇺' } },
+
+  // RIGHT SIDE – lower half feeds into Right Semi / Final
+  { t1: { name: 'Japan',       flag: '🇯🇵' }, t2: { name: 'Croatia',     flag: '🇭🇷' } },
+  { t1: { name: 'Brazil (B)',  flag: '🇧🇷' }, t2: { name: 'South Korea (B)', flag: '🇰🇷' } },
+  { t1: { name: 'Morocco',     flag: '🇲🇦' }, t2: { name: 'Spain',       flag: '🇪🇸' } },
+  { t1: { name: 'Portugal (B)',flag: '🇵🇹' }, t2: { name: 'Switzerland (B)', flag: '🇨🇭' } },
+
+  { t1: { name: 'England (B)', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿' }, t2: { name: 'France (B)',  flag: '🇫🇷' } },
+  { t1: { name: 'Netherlands (B)', flag: '🇳🇱' }, t2: { name: 'Argentina (B)', flag: '🇦🇷' } },
+  { t1: { name: 'USA (B)',     flag: '🇺🇸' }, t2: { name: 'Senegal (B)', flag: '🇸🇳' } },
+  { t1: { name: 'Germany',     flag: '🇩🇪' }, t2: { name: 'Belgium',     flag: '🇧🇪' } },
+];
+
+// State: rounds[r][m] = { t1, t2, winner }  (winner = null until clicked)
+// Round 0 = R32 (16 matches), R1 = R16 (8), R2 = QF (4), R3 = SF (2), R4 = Final (1)
+const ROUND_NAMES = ['Round of 32', 'Round of 16', 'Quarter-Finals', 'Semi-Finals', 'Final'];
+const TOTAL_ROUNDS = 5; // R32→R16→QF→SF→Final
+const TOTAL_MATCHES_PER_ROUND = [16, 8, 4, 2, 1];
+
+let state = [];
+
+function initState() {
+  state = [];
+  // Round 0
+  state[0] = INITIAL_MATCHES.map(m => ({ t1: m.t1, t2: m.t2, winner: null }));
+  // Rounds 1-4: blank
+  for (let r = 1; r < TOTAL_ROUNDS; r++) {
+    state[r] = [];
+    for (let m = 0; m < TOTAL_MATCHES_PER_ROUND[r]; m++) {
+      state[r][m] = { t1: null, t2: null, winner: null };
+    }
+  }
+}
+
+function advanceWinner(round, matchIdx, team) {
+  // Clear downstream wins if winner changes
+  const nextRound  = round + 1;
+  const nextMatch  = Math.floor(matchIdx / 2);
+  const slot       = matchIdx % 2 === 0 ? 't1' : 't2'; // even→top slot, odd→bottom
+
+  if (nextRound < TOTAL_ROUNDS) {
+    const current = state[nextRound][nextMatch][slot];
+    if (current && current.name !== team.name) {
+      // Previous winner was different; clear that path forward
+      clearDownstream(nextRound, nextMatch);
+    }
+    state[nextRound][nextMatch][slot] = team;
+  }
+
+  state[round][matchIdx].winner = team;
+}
+
+function clearDownstream(round, matchIdx) {
+  if (round >= TOTAL_ROUNDS) return;
+  const match = state[round][matchIdx];
+  const prev  = match.winner;
+  match.winner = null;
+
+  if (prev) {
+    const nextMatch = Math.floor(matchIdx / 2);
+    const slot      = matchIdx % 2 === 0 ? 't1' : 't2';
+    if (round + 1 < TOTAL_ROUNDS) {
+      if (state[round + 1][nextMatch][slot] &&
+          state[round + 1][nextMatch][slot].name === prev.name) {
+        state[round + 1][nextMatch][slot] = null;
+        clearDownstream(round + 1, nextMatch);
+      }
+    }
+  }
+}
+
+// ── Rendering ────────────────────────────────────────────────────────────────
+function teamHTML(team, isWinner, hasWinner) {
+  if (!team) return `<div class="team"><span class="flag">—</span> TBD</div>`;
+  const cls = hasWinner ? (isWinner ? 'winner' : 'loser') : '';
+  return `<div class="team ${cls}">
+    <span class="flag">${team.flag || ''}</span>${team.name}
+  </div>`;
+}
+
+function render() {
+  const bracket = document.getElementById('bracket');
+  bracket.innerHTML = '';
+
+  // Left side: rounds 0-3 (left to right going inward)
+  const leftRounds = [0, 1, 2, 3];
+  // Right side: rounds 0-3 (right to left going inward) – matches 8-15 for R32
+  const rightRounds = [0, 1, 2, 3];
+
+  // We'll split the 16 R32 matches: 0-7 left, 8-15 right
+  // Higher rounds split accordingly: R16 0-3 left, 4-7 right; QF 0-1 left, 2-3 right; SF 0 left, 1 right
+
+  function roundSlice(round, side) {
+    const total = TOTAL_MATCHES_PER_ROUND[round];
+    const half  = total / 2;
+    if (side === 'left')  return { start: 0,    end: half };
+    return                       { start: half,  end: total };
+  }
+
+  // Build left column set
+  function buildSide(side) {
+    const wrap = document.createElement('div');
+    wrap.style.display = 'flex';
+    wrap.style.alignItems = 'center';
+
+    const rounds = side === 'left' ? [0, 1, 2, 3] : [3, 2, 1, 0];
+
+    for (const r of rounds) {
+      const { start, end } = roundSlice(r, side);
+      const matchCount = end - start;
+
+      const col = document.createElement('div');
+      col.className = 'round';
+
+      const label = document.createElement('div');
+      label.className = 'round-label';
+      label.textContent = r === 3 ? 'Semi-Final' : ROUND_NAMES[r];
+      col.appendChild(label);
+
+      const matchesEl = document.createElement('div');
+      matchesEl.className = 'matches';
+
+      // Spacing between matches scales with round
+      const gapMap = { 0: 4, 1: 12, 2: 44, 3: 140 };
+      matchesEl.style.gap = gapMap[r] + 'px';
+
+      for (let m = start; m < end; m++) {
+        const match   = state[r][m];
+        const hasWin  = !!match.winner;
+
+        const wrap2   = document.createElement('div');
+        wrap2.className = 'match-wrap';
+
+        const matchEl = document.createElement('div');
+        matchEl.className = 'match';
+        matchEl.innerHTML =
+          teamHTML(match.t1, match.winner === match.t1, hasWin) +
+          teamHTML(match.t2, match.winner === match.t2, hasWin);
+
+        // Click handlers
+        [match.t1, match.t2].forEach((team, idx) => {
+          if (!team) return;
+          matchEl.children[idx].addEventListener('click', () => {
+            advanceWinner(r, m, team);
+            render();
+          });
+        });
+
+        wrap2.appendChild(matchEl);
+        matchesEl.appendChild(wrap2);
+      }
+
+      col.appendChild(matchesEl);
+      wrap.appendChild(col);
+    }
+    return wrap;
+  }
+
+  const leftSide  = buildSide('left');
+  const rightSide = buildSide('right');
+
+  // Final match (round 4)
+  const finalMatch = state[4][0];
+  const champWrap  = document.createElement('div');
+  champWrap.className = 'champion-wrap';
+
+  const trophy = document.createElement('div');
+  trophy.className = 'champion-trophy';
+  trophy.textContent = '🏆';
+  champWrap.appendChild(trophy);
+
+  // Final match box
+  const finalCol = document.createElement('div');
+  finalCol.className = 'round';
+  const finalLabel = document.createElement('div');
+  finalLabel.className = 'round-label';
+  finalLabel.textContent = 'Final';
+  finalCol.appendChild(finalLabel);
+
+  const finalEl = document.createElement('div');
+  finalEl.className = 'match';
+  finalEl.innerHTML =
+    teamHTML(finalMatch.t1, finalMatch.winner === finalMatch.t1, !!finalMatch.winner) +
+    teamHTML(finalMatch.t2, finalMatch.winner === finalMatch.t2, !!finalMatch.winner);
+
+  [finalMatch.t1, finalMatch.t2].forEach((team, idx) => {
+    if (!team) return;
+    finalEl.children[idx].addEventListener('click', () => {
+      advanceWinner(4, 0, team);
+      render();
+    });
+  });
+
+  finalCol.appendChild(finalEl);
+  champWrap.appendChild(finalCol);
+
+  // Champion display
+  if (finalMatch.winner) {
+    const champBox = document.createElement('div');
+    champBox.className = 'champion-box';
+    champBox.innerHTML = `
+      <div class="champion-label">World Champion</div>
+      <div class="champion-name">${finalMatch.winner.flag} ${finalMatch.winner.name}</div>
+    `;
+    champWrap.appendChild(champBox);
+  }
+
+  bracket.appendChild(leftSide);
+  bracket.appendChild(champWrap);
+  bracket.appendChild(rightSide);
+}
+
+initState();
+render();
+</script>
+</body>
+</html>
